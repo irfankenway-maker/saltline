@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Saltline people (dev page)</title>
+<style>html,body{margin:0;background:#15181a}canvas{display:block}</style><canvas id="view" width="1280" height="800" style="width:1280px;height:800px"></canvas><div id="ui"></div>
+<script type="module">
+// Dev page of the computer players: puts people in any pose, moves them, and takes contact sheets. Driven by scripts/bots-shot.mjs.
+import * as THREE from 'three'
+import { People } from './src/gfx/people/index.js'
+import { light, theStore } from './src/gfx/gun/models.js'
+import { makeActor } from './src/core/actor.js'
+import { GUNS, makeGun } from './src/combat/index.js'
+const canvas = document.getElementById('view'), r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); r.setSize(1280, 800, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1.6, .05, 1500); scene.background = new THREE.Color('#9db4c4'); scene.fog = new THREE.Fog('#a9bcc8', 120, 700)
+const sun = new THREE.DirectionalLight('#fff0da', 3.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -9; sc.right = sc.top = 9; sc.near = 1; sc.far = 80; sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(sun, sun.target)
+{ const s = new THREE.Scene(), g = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; void main() { float y = normalize(p).y; gl_FragColor = vec4(y > 0. ? mix(vec3(.75, .82, .88), vec3(.28, .45, .72), pow(y, .5)) : mix(vec3(.3, .28, .24), vec3(.2, .19, .16), -y), 1.); }' })); s.add(g); scene.environment = new THREE.PMREMGenerator(r).fromScene(s).texture; scene.environmentIntensity = .85 }
+{ const c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.fillStyle = '#8b867b'; q.fillRect(0, 0, 512, 512); for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(${Math.random() * 90 + 70 | 0},${Math.random() * 80 + 70 | 0},${Math.random() * 60 + 60 | 0},.16)`; q.fillRect(Math.random() * 512, Math.random() * 512, 3, 3) } q.strokeStyle = 'rgba(40,38,34,.55)'; q.lineWidth = 2; q.strokeRect(0, 0, 512, 512); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1000, 1000); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m) }
+const flat = { size: 640, solids: [], near: () => [], floorAt: () => 0, height: () => 0, ray: () => null }
+const G = window.G = { r, scene, cam, THREE, GUNS, people: new People(r, scene, cam, flat), world: flat, actors: [], match: null, ev: [] }
+G.kinds = () => { const o = {}; for (const [k, g] of Object.entries(GUNS)) (o[g.kind] ??= []).push(k); return o }
+// people: [{ x, z, yaw, squad, gun, ...actor fields }]
+G.stage = list => { G.actors = list.map((q, i) => { const { gun, ...f } = q, a = makeActor(i, 'Player ' + i, q.squad ?? i, true); Object.assign(a, { state: 'alive', ground: true, hand: '', handT: 0, act: '', sim: {} }, f); const id = gun === undefined ? G.kinds().ar[0] : GUNS[gun] ? gun : gun ? G.kinds()[gun]?.[0] : null; a.guns = [id ? makeGun(id, 0) : null, null]; return a }); G.match = { actors: G.actors, combat: { vehicles: [] } }; G.step(1 / 60) }
+G.look = (x, y, z, tx, ty, tz, fov = 40) => { cam.position.set(x, y, z); cam.fov = fov; cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix(); sun.target.position.set(tx, 0, tz); sun.position.set(tx + (G.sx ?? 14), 24, tz + (G.sz ?? 16)); sun.target.updateMatrixWorld() }
+G.step = dt => { for (const a of G.actors) if (a.state === 'alive' || a.state === 'down') { a.x += a.vx * dt; a.z += a.vz * dt; a.y += (a.lift || 0) * dt } G.people.update(dt, null, G.match, G.ev); G.ev = [] }
+G.run = (sec, fn) => { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { fn?.(t); G.step(1 / 60) } }
+G.hit = (id, dx, dy, dz, y, amount = 24, more = {}) => { const a = G.actors[id], l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; G.ev.push({ type: 'hit', id, by: 9, amount, head: false, armor: false, x: a.x - dx * .12 + (more.ox || 0), y, z: a.z - dz * .12 + (more.oz || 0), dx, dy, dz, gun: 'x', part: 'chest', ...more }) }
+G.draw = () => { r.render(scene, cam) }
+// A sheet of cells: each function sets things up; the picture goes into its cell.
+G.sheet = (cols, w, h, cells) => { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const c = document.createElement('canvas'); c.width = cols * w; c.height = Math.ceil(cells.length / cols) * h; const q = c.getContext('2d'); q.font = '600 15px system-ui'; cells.forEach(([name, f], i) => { f(); G.draw(); const x = i % cols * w, y = Math.floor(i / cols) * h; q.drawImage(canvas, x, y); q.fillStyle = 'rgba(0,0,0,.55)'; q.fillRect(x, y, q.measureText(name).width + 12, 22); q.fillStyle = '#fff'; q.fillText(name, x + 6, y + 16) }); return c.toDataURL('image/jpeg', .92) }
+if (!location.search.includes('plain')) { light.patch = null; theStore(r) }
+G.people.load(k => { G.k = k }).then(() => { G.ready = true }, e => { G.error = String(e.stack || e) })
+</script>

@@ -1,0 +1,2 @@
+{"name":"parachute_open","says":"a parachute snapping open, a big sheet of cloth filling with air","space":"dry","layers":[
+ {"sound":"swipe/cloth","pitch":-5,"at":0,"gain":-6},{"sound":"cloth/flag","pitch":-7,"at":0.22,"gain":0},{"sound":"boom/deep","at":0.3,"pitch":-2,"gain":-5},{"sound":"whoosh_big/gust","at":0.05,"lowpass":1500,"gain":-9},{"sound":"cloth/flag","pitch":-3,"at":0.75,"gain":-9}]}

@@ -1,0 +1,142 @@
+{
+"sounds": [
+{
+"name": "sea",
+"sound": "waves/rocks",
+"want": "waves washing over rocks",
+"loop": true
+},
+{
+"name": "wind",
+"sound": "wind/open",
+"want": "wind over open land",
+"loop": true
+},
+{
+"name": "gale",
+"sound": "wind/gale",
+"want": "a gale",
+"loop": true
+},
+{
+"name": "rush",
+"sound": "wind/mountain",
+"want": "high wind on a mountain",
+"loop": true
+},
+{
+"name": "fire",
+"sound": "fire/large",
+"seed": 4,
+"want": "a large roaring fire",
+"loop": true
+},
+{
+"name": "far",
+"sound": "thunder/distant",
+"want": "distant thunder",
+"n": 2
+},
+{
+"name": "splash",
+"sound": "splash/plunge",
+"want": "something plunging into water",
+"n": 3
+},
+{
+"name": "wade",
+"sound": "splash/small",
+"want": "a small splash",
+"n": 4
+},
+{
+"name": "gravel",
+"sound": "step/gravel",
+"want": "a footstep on gravel",
+"n": 6
+},
+{
+"name": "velcro",
+"sound": "velcro/rip",
+"want": "a velcro strap ripped open",
+"n": 2
+},
+{
+"name": "rustle",
+"sound": "cloth/rustle",
+"want": "clothing rustling",
+"n": 3
+},
+{
+"name": "notes",
+"sound": "cards/shuffle",
+"want": "a deck of cards riffle shuffled"
+},
+{
+"name": "note",
+"sound": "paper/card",
+"want": "a card dealt onto a table",
+"n": 3
+},
+{
+"name": "chips",
+"sound": "chips/stack",
+"want": "poker chips clacking as they are stacked"
+},
+{
+"name": "tyres",
+"sound": "tyres/screech",
+"want": "car tyres screeching"
+},
+{
+"name": "blast",
+"sound": "explosion/huge",
+"want": "a huge close explosion"
+},
+{
+"name": "blastfar",
+"sound": "explosion/far",
+"want": "a huge explosion far away",
+"n": 2
+},
+{
+"name": "shutter",
+"sound": "success/shutter",
+"want": "a camera shutter"
+},
+{
+"name": "cork",
+"sound": "receive/cork",
+"want": "a cork"
+},
+{
+"name": "flag",
+"sound": "cloth/flag",
+"want": "a nylon flag shaken",
+"n": 2
+},
+{
+"name": "crash",
+"sound": "impact/car",
+"want": "a car door slammed with a heavy bag"
+},
+{
+"name": "grass",
+"sound": "step/lawn",
+"want": "a footstep on a grass lawn",
+"n": 6
+},
+{
+"name": "metalstep",
+"sound": "step/metal",
+"want": "a heavy boot step on a metal floor",
+"n": 5
+},
+{
+"name": "puddle",
+"sound": "step/puddle",
+"want": "a footstep splashing in shallow water",
+"n": 4
+}
+]
+}

@@ -1,0 +1,29 @@
+# Builds the Steam Deck file. A try-out from the Actions page only builds and checks it; a published release also gets the file.
+name: Steam Deck download
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && node --test desktop/*.test.mjs
+      # The game compares its own version with the release's tag, so they must match.
+      - run: npm ci && { [ -z "$TAG" ] || npm version "${TAG#v}" --no-git-tag-version --allow-same-version; } && npm run build
+        working-directory: desktop
+      # Opens the finished file and starts a match before anybody can download it.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libgtk-3-0t64 libgbm1 && node scripts/deck.mjs "$PWD/desktop/out/Saltline-SteamDeck.AppImage" "$RUNNER_TEMP/deck"
+      - if: github.event_name == 'release'
+        run: gh release upload "$TAG" desktop/out/Saltline-SteamDeck.AppImage --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

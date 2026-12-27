@@ -1,0 +1,6 @@
+node_modules
+dist
+shots
+desktop/app
+desktop/out
+.DS_Store

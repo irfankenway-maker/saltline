@@ -1,0 +1,7 @@
+{
+  "name": "saltline", "private": true, "version": "0.0.1", "type": "module",
+  "description": "A first-person battle royale against 47 computer players.",
+  "scripts": { "dev": "vite --port 5180 --strictPort", "build": "vite build", "test": "node --test tests/*.test.js" },
+  "dependencies": { "@fontsource-variable/archivo": "^6.0.0", "three": "^0.188.0" },
+  "devDependencies": { "vite": "^8.4.5", "playwright": "*" }
+}

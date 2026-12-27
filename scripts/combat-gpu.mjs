@@ -1,0 +1,31 @@
+// What the gun, the effects and the cars cost on the real island in the Deck preset at 1280 x 800, and whether the very first shot, scope or explosion makes a hitch.
+// GPU=metal node scripts/combat-gpu.mjs
+import { open } from './combat-shot.mjs'
+const { p, close } = await open(process.env.Q || '?env=deck', 1280, 800)
+try {
+  const r = await p.evaluate(async () => {
+    const G = T.G, me = T.me, w = T.match.combat.world, env = T.env, gl = T.renderer.getContext(), px = new Uint8Array(4), raf = () => new Promise(r => requestAnimationFrame(r)), out = {}
+    const put = (x, z, yaw) => { me.x = x; me.z = z; me.y = w.floorAt(x, 200, z); me.vx = me.vy = me.vz = 0; me.yaw = yaw; me.pitch = 0; me.state = 'alive'; me.hp = 1e6; T.A.forEach((a, i) => { if (i) { a.x = x + Math.sin(yaw) * (12 + i * 2) + i - 4; a.z = z + Math.cos(yaw) * (12 + i * 2); a.y = w.floorAt(a.x, me.y + 1, a.z); a.hp = 1e6 } }) }
+    const done = () => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) }, one = (f, n = 1) => { const a = performance.now(); T.run(n, f); done(); return performance.now() - a }
+    put(69, -135, 3.1); me.guns[0] = T.makeGun('kestrel', 1); me.slot = 0; for (let i = 0; i < 90; i++) { one(c => { c.aim = c.fire = false }); if (i % 6 === 0) await raf() }
+    const calm = []; for (let i = 0; i < 40; i++) { calm.push(one(c => { c.fire = false })); await raf() } calm.sort((a, b) => a - b); out.calm = [calm[20], calm[38]]
+    // the first of everything, whole picture with the chip's work waited for
+    out.shot = []; for (let i = 0; i < 6; i++) out.shot.push(one(c => { c.fire = true })); for (let i = 0; i < 40; i++) one(c => { c.fire = false })
+    const boom = () => T.events.emit('boom', { x: me.x + Math.sin(me.yaw) * 14, y: me.y, z: me.z + Math.cos(me.yaw) * 14, kind: 'frag', r: 7.5 }); boom(); out.boom = []; for (let i = 0; i < 12; i++) out.boom.push(one(c => { c.fire = false }))
+    T.match.combat.smokes.push({ id: 900, x: me.x + Math.sin(me.yaw) * 9, y: me.y, z: me.z + Math.cos(me.yaw) * 9, r: 5.2, t: 0 }); out.smoke = []; for (let i = 0; i < 6; i++) out.smoke.push(one(c => { c.fire = false })); T.match.combat.smokes.length = 0
+    out.swap = {}; for (const g of T.names) { me.guns[0] = T.makeGun(g, 3); let top = 0; for (let i = 0; i < 3; i++) top = Math.max(top, one(c => { c.aim = true; c.fire = false })); out.swap[g] = +top.toFixed(1) }
+    // The chip's time, with a timer on the drawing of the scene: the same moment with and without my things, turn by turn and six drawings in a row. (Not first all with, then all without: the chip changes its speed all the time, and other programs use it too.)
+    const X = gl.getExtension('EXT_disjoint_timer_query_webgl2'), mine = [G.hands.root, G.fx.air, G.fx.marks, G.fx.shells], chip = async () => { const q = gl.createQuery(), hold = env.clock; env.clock = () => {}; gl.beginQuery(X.TIME_ELAPSED_EXT, q); for (let k = 0; k < 6; k++) T.draw(); gl.endQuery(X.TIME_ELAPSED_EXT); env.clock = hold; gl.flush(); for (let k = 0; k < 90 && !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE); k++) await raf(); const t = gl.getQueryParameter(q, gl.QUERY_RESULT) / 6e6; gl.deleteQuery(q); return t }
+    if (!X) out.gpu = 'no timer'; else {
+      const pair = async (name, f, pre) => { const L = [[], []], D = []; for (let n = 0; n < 50; n++) { if (pre && n % 25 === 0) pre(); T.run(1, f, false); const was = mine.map(o => o.visible), t = [0, 0]; for (const v of n % 2 ? [0, 1] : [1, 0]) { mine.forEach((o, i) => { o.visible = v ? was[i] : false }); t[v] = await chip(); L[v].push(t[v]) } mine.forEach((o, i) => { o.visible = was[i] }); D.push(t[1] - t[0]) } for (const l of [...L, D]) l.sort((a, b) => a - b); (out.gpu ||= {})[name] = [L[1][3], L[0][3], L[1][3] - L[0][3], D[25]].map(x => +x.toFixed(2)) }
+      me.guns[0] = T.makeGun('kestrel', 1); for (let i = 0; i < 60; i++) T.run(1, c => { c.aim = c.fire = false }, false)
+      await pair('gun at the hip', c => { c.aim = c.fire = false }); await pair('aiming', c => { c.aim = true; c.fire = false }); await pair('firing', c => { c.aim = true; c.fire = true; me.guns[0].mag = 30; me.pitch = 0 })
+      await pair('explosion at 14 m', c => { c.aim = c.fire = false }, boom); T.match.combat.smokes.push({ id: 901, x: me.x + Math.sin(me.yaw) * 9, y: me.y, z: me.z + Math.cos(me.yaw) * 9, r: 5.2, t: 0 }); for (let i = 0; i < 90; i++) T.run(1, null, false); await pair('smoke cloud at 9 m', c => { c.aim = c.fire = false }); me.x += Math.sin(me.yaw) * 7; me.z += Math.cos(me.yaw) * 7; await pair('inside the smoke', c => { c.aim = c.fire = false }); T.match.combat.smokes.length = 0
+    }
+    // my own code for one picture, without the simulation and the drawing: eight people firing
+    put(69, -135, 3.1); const L = [], ev = [], mem = () => performance.memory?.usedJSHeapSize || 0; let m0 = 0, m1 = 0; for (let i = 0; i < 1500; i++) { for (const a of T.A) { a.cmd.yaw = a.yaw; a.cmd.pitch = 0; a.pitch = 0; a.cmd.fire = i % 40 < 25; if (a.guns[a.slot]) a.guns[a.slot].mag = 20; else a.guns[0] = T.makeGun('kestrel', 1); a.hp = 1e6 } T.match.combat.step(1 / 60); T.match.time += 1 / 60; const E = T.events.drain(); if (i === 300) m0 = mem(); const t = performance.now(); G.update(1 / 60, me, T.match, E); if (i > 300) L.push(performance.now() - t) } m1 = mem()
+    L.sort((a, b) => a - b); out.js = { average: L.reduce((a, b) => a + b) / L.length, p99: L[L.length * .99 | 0], worst: L[L.length - 1], bytesAPicture: (m1 - m0) / 1200 }
+    T.renderer.info.reset(); T.draw(); out.calls = T.renderer.info.render.calls; out.memory = { textures: T.renderer.info.memory.textures, geometries: T.renderer.info.memory.geometries, programs: T.renderer.info.programs.length }; return out
+  })
+  const f = a => a.map(x => x.toFixed(1)).join(' '); console.log('calm picture ms (middle, slowest):', f(r.calm)); console.log('first shots:', f(r.shot)); console.log('first explosion:', f(r.boom)); console.log('first smoke:', f(r.smoke)); console.log('first look through every gun:', JSON.stringify(r.swap)); console.log('graphics chip ms [best with, best without, mine by the best, mine by the middle pair]:', JSON.stringify(r.gpu, null, 1)); console.log('my code a picture:', JSON.stringify(r.js), '| draw calls', r.calls, JSON.stringify(r.memory))
+} finally { await close() }

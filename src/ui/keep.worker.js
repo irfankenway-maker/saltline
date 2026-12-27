@@ -1,0 +1,5 @@
+// Writes the kept match into the browser's own database, away from the pictures. Messages: { n, do: 'save' | 'load' | 'meta' | 'clear', text, meta }
+const open = new Promise((ok, no) => { const r = indexedDB.open('saltline', 1); r.onupgradeneeded = () => r.result.createObjectStore('match'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+const run = (mode, f) => open.then(db => new Promise((ok, no) => { const t = db.transaction('match', mode), r = f(t.objectStore('match')); t.oncomplete = () => ok(r?.result); t.onerror = () => no(t.error) }))
+let last = Promise.resolve()
+onmessage = e => { const d = e.data; last = last.then(async () => { let v = null; try { if (d.do === 'save') await run('readwrite', s => { s.put(d.text, 'text'); return s.put(d.meta, 'meta') }); else if (d.do === 'clear') await run('readwrite', s => s.clear()); else v = await run('readonly', s => s.get(d.do === 'meta' ? 'meta' : 'text')) ?? null } catch { /* no database here: the match simply is not kept */ } postMessage({ n: d.n, v }) }) }

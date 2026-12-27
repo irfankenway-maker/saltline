@@ -1,0 +1,10 @@
+// node scripts/bots-slip.mjs: how far a standing foot slides, for every speed and direction. In centimetres per second against the ground.
+import fs from 'node:fs'; import * as P from '../src/gfx/people/pose.js'
+const D = new URL('../public/data/people/', import.meta.url), j = JSON.parse(fs.readFileSync(new URL('crowd.json', D))), b = fs.readFileSync(new URL('crowd.bin', D)), clips = P.makeClips(j, b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
+const m = P.makeModel(j.models.s4, clips); P.alignClips(m); for (const k of ['walk', 'run', 'crouch']) console.log(k, 'at', clips[k].at.toFixed(2), 'metres a cycle', clips[k].per.toFixed(2))
+for (const [name, mode, vx, vz, sprint] of [['walk 1.5', 'stand', 0, 1.5], ['aim 2.6', 'stand', 0, 2.6], ['run 4.5', 'stand', 0, 4.5], ['sprint 6.7', 'stand', 0, 6.7, 1], ['back 3.8', 'stand', 0, -3.8], ['side 4.2', 'stand', 4.2, 0], ['diagonal', 'stand', 3, 3.3], ['crouch 2.4', 'crouch', 0, 2.4], ['crouch side', 'crouch', 2, 0]]) {
+  const p = new P.Pose(m, 1), s = { mode, vx, vz, vy: 0, yaw: 0, pitch: 0, aim: false, sprint: !!sprint, ground: true, gun: true, hold: P.HOLD.rifle, rl: -1, pl: -1, th: -1, ml: -1 }; for (let i = 0; i < 120; i++) p.update(1 / 60, s)
+  let slip = 0, n = 0, worst = 0, both = 0, lo = 9, hi = 0, cyc = 0, last = p.ph; const was = [null, null]
+  for (let i = 0; i < 360; i++) { p.update(1 / 60, s); if (Math.abs(p.ph - last) > .5) cyc++; last = p.ph; lo = Math.min(lo, p.P[1]); hi = Math.max(hi, p.P[1]); let air = 0; for (const [k, t] of [[0, 17], [1, 21]]) { const y = p.P[t * 3 + 1], x = p.P[t * 3], z = p.P[t * 3 + 2]; if (y < .045) { if (was[k]) { const v = Math.hypot((x - was[k][0]) * 60 + vx, (z - was[k][1]) * 60 + vz); slip += v; n++; worst = Math.max(worst, v) } was[k] = [x, z] } else { was[k] = null; air++ } } both += air === 2 }
+  console.log(name.padEnd(12), 'slip', (slip / n * 100).toFixed(0).padStart(4), 'cm/s, worst', (worst * 100).toFixed(0).padStart(4), ' steps a minute', cyc * 2 * 10, ' both in the air', (both / 3.6).toFixed(0) + '%', ' hips', lo.toFixed(2), 'to', hi.toFixed(2))
+}

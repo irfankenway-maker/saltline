@@ -1,0 +1,13 @@
+// A newcomer who touches nothing: where do you land, how far is the nearest gun, how long from being out to the duel. node scripts/match-first.mjs [matches] [first seed]
+import { Events } from '../src/core/events.js'
+const { Match } = await import('../src/match/index.js'), { makeWorld } = await import('../src/world/index.js'), world = makeWorld({ seed: 1, size: 640 }), [n = 40, first = 1] = process.argv.slice(2).map(Number), all = { d: [], five: [], sea: 0, roof: 0, mates: [], wait: [], t: [] }
+const half = (l, p = .5) => l.length ? l.sort((a, b) => a - b)[Math.floor((l.length - 1) * p)] : 0
+for (let i = 0; i < n; i++) {
+  const m = new Match({ seed: first + i, world, events: new Events() }), a = m.byId[1]; while (a.state !== 'alive' && m.time < 60) { m.step(1 / 60); m.events.drain() }
+  const wet = a.y < world.water, guns = m.loot.filter(o => o.kind === 'gun' && !o.taken).map(o => Math.hypot(o.x - a.x, o.z - a.z)).sort((x, y) => x - y); if (wet) all.sea++; if (a.y > world.height(a.x, a.z) + 2.5) all.roof++; all.d.push(guns[0]); all.five.push(guns[4]); all.t.push(m.time)
+  const t = m.time; while (m.time < t + 6) { m.step(1 / 60); m.events.drain() } const near = [2, 3, 4].filter(k => m.byId[k].state === 'alive' && m.byId[k].y > world.water).map(k => Math.hypot(m.byId[k].x - a.x, m.byId[k].z - a.z)); all.mates.push(near.length)
+  if (process.env.LIST || wet) console.log(`match ${first + i}: ${wet ? 'IN THE SEA' : 'on land'} at ${m.placeOf(a.x, a.z) || 'the open'} (told ${m.plane.place || 'nothing'}), ${m.plane.auto.toFixed(1)} s, gun ${guns[0].toFixed(0)} m`)
+}
+console.log(`${n} matches, nothing pressed: ${all.sea} in the sea, ${all.roof} on a roof, nearest gun half under ${half(all.d).toFixed(0)} m, 90% under ${half(all.d, .9).toFixed(0)} m, five guns within ${half(all.five).toFixed(0)} m, on the ground after ${half(all.t).toFixed(0)} s, mates on land ${(all.mates.reduce((a, b) => a + b, 0) / n).toFixed(2)} of 3`)
+if (process.env.DUEL) { for (let i = 0; i < n; i++) { const m = new Match({ seed: first + i, world, events: new Events() }), a = m.byId[1]; a.bot = true; let out = 0; while (m.time < 330 && m.state !== 'over') { m.step(1 / 60); for (const e of m.events.drain()) { if (e.type === 'kill' && e.id === 1 && !out && m.waits(1)) out = m.time; if (e.type === 'duel' && out > 0 && (e.a === 1 || e.b === 1)) { all.wait.push(m.time - out); out = -1 } if (e.type === 'back' && e.id === 1 && out > 0) { all.wait.push(m.time - out + 1000); out = -1 } } if (out < 0) break } }
+  console.log(`from out to the duel, ${all.wait.length} of ${n}: ${all.wait.map(x => x.toFixed(1)).join(' ')}`) }

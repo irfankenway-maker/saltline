@@ -1,0 +1,49 @@
+{
+  "name": "saltline",
+  "productName": "Saltline",
+  "version": "0.1.0",
+  "description": "Be the last squad standing on a storm-struck island, against 47 computer players.",
+  "author": "Saltline",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build": "npm --prefix .. run build && rm -rf app && cp -r ../dist app && electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.saltline.game",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "update.cjs",
+      "art.cjs",
+      "screen.cjs",
+      "art/**",
+      "app/**",
+      "!app/sw.js"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "directories": {
+      "output": "out"
+    },
+    "linux": {
+      "category": "Game",
+      "icon": "../public/icon-512.png",
+      "artifactName": "Saltline-SteamDeck.${ext}",
+      "target": "AppImage",
+      "syncDesktopName": true
+    },
+    "publish": null,
+    "afterPack": "./after-pack.cjs"
+  },
+  "desktopName": "saltline.desktop"
+}

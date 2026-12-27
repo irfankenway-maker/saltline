@@ -1,0 +1,4 @@
+// node scripts/bots-sheet.mjs OUT.jpg COLUMNS picture.jpg ...: several pictures on one sheet.
+import { launch } from './browser.mjs'; import { createRequire } from 'node:module'; import fs from 'fs'; import path from 'path'
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, cols, ...files] = process.argv.slice(2), w = Math.floor(1280 / +cols), b = await chromium.launch(launch)
+const p = await b.newPage({ viewport: { width: 1280, height: 400 } }); await p.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${w}px);font:13px sans-serif">${files.map(f => `<div style="position:relative"><img width=${w} src="data:image/jpeg;base64,${fs.readFileSync(f, 'base64')}"><b style="position:absolute;left:0;top:0;background:#fffc;padding:1px 5px">${path.basename(f, '.jpg')}</b></div>`).join('')}</body>`); await p.waitForTimeout(200); await p.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 85 }); await b.close()
