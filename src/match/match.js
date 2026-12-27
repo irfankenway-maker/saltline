@@ -283,8 +283,8 @@ export class MatchCore {
     if (!this.queue.length) return; const Q = this.queue.filter(q => this.byId[q.id].state === 'duelwait'); if (!Q.length) return
     const one = Q.find(q => q.id === HERO) || Q[0], A = this.byId[one.id], two = Q.find(q => q !== one && this.byId[q.id].squad !== A.squad)
     if (two) return this.duelStart(one.id, two.id)
-    // Nobody left to fight and nobody else can come: you simply drop back in.
-    if (this.time >= CHANCE && this.queue.length === Q.length) for (const q of Q) { this.queue.splice(this.queue.indexOf(q), 1); this.kit(this.byId[q.id], this.parts.makeGun(this.sidearm(), 0)); this.comeback(this.byId[q.id], 'free') }
+    // Nobody left to fight and nobody else can come: you simply drop back in. So do you when you are the first one out and nobody is there to fight you yet.
+    const all = this.time >= CHANCE && this.queue.length === Q.length; for (const q of all ? Q : one.id === HERO && this.time > one.at + 2 ? [one] : []) { this.queue.splice(this.queue.indexOf(q), 1); this.kit(this.byId[q.id], this.parts.makeGun(this.sidearm(), 0)); this.comeback(this.byId[q.id], 'free') }
   }
   // Time is up: whoever is better off
   settle(D) { const a = this.byId[D.a], b = this.byId[D.b], p = a.hp + a.armor, q = b.hp + b.armor, w = p > q || (p === q && this.rng.next() < .5) ? a : b, l = w === a ? b : a; l.state = 'dead'; l.hp = 0; this.duelOver(w.id, l.id); this.check(l.squad) }

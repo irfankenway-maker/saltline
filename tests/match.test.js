@@ -52,3 +52,6 @@ test('the rules cost next to nothing', () => {
   const m = make(8); let t = 0, n = 0, worst = []; const c = m.combat.step.bind(m.combat), b = m.bots.step.bind(m.bots); let away = 0; m.combat.step = d => { const s = performance.now(); c(d); away += performance.now() - s }; m.bots.step = d => { const s = performance.now(); b(d); away += performance.now() - s }
   while (m.state !== 'over' && m.time < 700) { away = 0; const s = performance.now(); m.step(STEP); const k = performance.now() - s - away; m.events.drain(); if (m.tick > 600) { t += k; n++; worst.push(k) } } worst.sort((p, q) => p - q); const avg = t / n, p99 = worst[Math.floor(n * .99)]; console.log(`rules: average ${avg.toFixed(4)} ms, 99th percentile ${p99.toFixed(4)} ms, worst ${worst[n - 1].toFixed(2)} ms`); assert.ok(avg < .1 && p99 < .2)
 })
+test('second chance: the first one out has nobody to fight, and is back in the sky within five seconds', () => {
+  const m = make(4, false); run(m, 45); const a = m.actors[0]; m.bots.step = () => {}; m.queue = []; m.duel = null; m.actors.forEach(o => { o.state = 'alive'; o.hp = 100 }); a.duelUsed = false; m.finish(a, m.byId[9], 'last'); assert.notEqual(a.state, 'alive'); const t = m.time; while (m.time < t + 5 && a.state !== 'fall') m.step(STEP); assert.equal(a.state, 'fall'); assert.equal(m.queue.length, 0); assert.ok(a.guns[0])
+})

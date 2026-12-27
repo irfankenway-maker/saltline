@@ -140,7 +140,7 @@ export class Hud {
       case 'dropLand': this.shout('Supply drop', 'The best guns are inside'); break
       case 'duelGo': if (q.a === me.id || q.b === me.id) this.shout('Go', ''); break
       case 'duelEnd': if (q.winner === me.id) this.shout('You won', 'You drop back in'); break // when you lose, the plate says who and how
-      case 'back': if (m.byId[q.id].squad === me.squad && q.id !== me.id) this.shout(`${m.byId[q.id].name} is back`, q.how === 'bought' ? 'Bought back' : 'Won the duel'); break
+      case 'back': if (q.id === me.id && q.how === 'free') this.shout('You drop back in', 'Nobody is there to fight you'); else if (m.byId[q.id].squad === me.squad && q.id !== me.id) this.shout(`${m.byId[q.id].name} is back`, q.how === 'bought' ? 'Bought back' : 'Won the duel'); break
       case 'revive': if (q.id === me.id) this.shout('You are up again', q.by && q.by !== me.id ? `Thanks to ${m.byId[q.by].name}` : ''); break
       case 'squadOut': if (q.squad !== me.squad && m.squadsLeft <= 5 && m.squadsLeft > 1) this.shout(`${m.squadsLeft} squads left`, ''); break
       case 'strike': { const near = Math.hypot(q.x - me.x, q.z - me.z) < 60; if (q.id === me.id) this.shout('Your strike is on its way', near ? 'Stay clear of it' : ''); else if (m.byId[q.id].squad === me.squad) this.shout(`${m.byId[q.id].name} calls a strike`, near ? 'Stay clear of it' : ''); else if (near) this.shout('Shells are coming', 'Get inside a house', 'bad'); break }
