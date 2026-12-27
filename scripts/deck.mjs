@@ -7,6 +7,8 @@ const open = async () => { for (let i = 0; i < 120; i++) { try { const b = await
 const stop = setTimeout(() => { console.log('FAIL more than 9 minutes', said.slice(-1500)); try { process.kill(-k.pid) } catch { /* gone */ } X.kill(); process.exit(1) }, 540000)
 try {
   const [b, p] = await open(); p.setDefaultTimeout(240000); p.on('pageerror', e => ok('no errors', false, e.message)); await p.waitForFunction(() => window.G?.ready, null, { timeout: 300000 })
+  // The title comes a moment after "ready": first the game looks for a match it kept.
+  await p.waitForFunction(() => G.ui.page === 'title' && document.querySelector('#title')?.innerText.trim(), null, { timeout: 60000 }).catch(() => {})
   const s = await p.evaluate(() => ({ v: deck.version, w: innerWidth, h: innerHeight, preset: G.env.name, quit: !!document.querySelector('#title')?.innerText.toLowerCase().includes('leave the game') })); ok(`opens, version ${s.v}`, /^\d+\.\d+\.\d+$/.test(s.v)); ok('fills the screen', s.w >= 1279 && s.h >= 799, s); ok('starts with the Steam Deck picture', s.preset === 'deck', s); ok('has a way out on the title', s.quit, s)
   // This machine has no graphics chip: from here on nothing is drawn.
   await p.evaluate(() => { const g = G.env.renderer || G.renderer; if (g) g.render = () => {}; const P = window.PAD = { id: 'Test pad (STANDARD GAMEPAD)', connected: true, mapping: 'standard', index: 0, timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) }; navigator.getGamepads = () => [P, null, null, null] })
