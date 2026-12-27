@@ -1,6 +1,7 @@
 // The interface: which page is up, which item is chosen, and what a press does. Pages are plain markup (pages.js) that name their own neighbours; nav.js walks them; the screen in play is hud.js.
 // Markup: data-zone="list" with data-cols and data-left/right/up/down="other zone" holds items data-it="key". data-adjust: left and right change its value. data-off="why": can be chosen, not pressed.
 import './ui.css'
+import './skin.css'
 import { live } from './live.js'
 import { each } from './beat.js'
 import { pad, B, mute, rumble, setPad, stick } from './pad.js'

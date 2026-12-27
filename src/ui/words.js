@@ -55,5 +55,6 @@ export function verdict(r) {
   return { good: good.slice(0, 2), next }
 }
 export const NEWS = [
+  { v: '0.2', date: 'December 2026', title: 'New look', lines: [['play', 'New menus and match screen', 'Bright words on the world instead of grey boxes.'], ['hunt', 'A marker you can trust', '“Find a gun” leads you by the real way, and says if it is upstairs or downstairs.'], ['ring', 'Longer matches', 'About 11 minutes. The second chance can open again when few are left.'], ['squad', 'On the Steam Deck', 'It updates itself, and gyro and trackpads can aim.']] },
   { v: '0.1', date: 'December 2026', title: 'First landfall', lines: [['ring', 'An island of its own', 'A harbour town, an industrial yard and a hillside village, closed in by a salt storm.'], ['squad', '47 computer players', 'Twelve squads of four. They see and hear only what you could.'], ['again', 'A second chance', 'Your first early loss is a fight against one opponent. Win it and you drop back in.'], ['play', 'Stop at any moment', 'Every match is kept. Continue it from the title page, even after closing the game.']] },
 ]
