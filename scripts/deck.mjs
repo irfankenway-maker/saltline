@@ -4,9 +4,9 @@ const [file, dir] = process.argv.slice(2), PORT = 9333, home = path.join(dir, 'h
 const X = spawn('Xvfb', [':87', '-screen', '0', '1280x800x24'], { stdio: 'ignore' }); await wait(1200)
 const k = spawn(file, [`--remote-debugging-port=${PORT}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog' /* without a graphics chip a picture takes so long that Chromium thinks the drawing hangs */], { env: { ...process.env, DISPLAY: ':87', HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), APPIMAGE_EXTRACT_AND_RUN: '1' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); let said = ''; for (const o of [k.stdout, k.stderr]) o.on('data', d => { said += d })
 const open = async () => { for (let i = 0; i < 120; i++) { try { const b = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), p = b.contexts()[0]?.pages()[0]; if (p) return [b, p]; await b.close() } catch { /* not up yet */ } await wait(500) } throw new Error('never opened') }
-const stop = setTimeout(() => { console.log('FAIL more than 9 minutes', said.slice(-1500)); try { process.kill(-k.pid) } catch { /* gone */ } X.kill(); process.exit(1) }, 540000)
+const stop = setTimeout(() => { console.log('FAIL more than 25 minutes', said.slice(-1500)); try { process.kill(-k.pid) } catch { /* gone */ } X.kill(); process.exit(1) }, 1500000)
 try {
-  const [b, p] = await open(); p.setDefaultTimeout(240000); p.on('pageerror', e => ok('no errors', false, e.message)); await p.waitForFunction(() => window.G?.ready, null, { timeout: 300000, polling: 250 }); console.log('loaded after', Math.round(performance.now() / 1000), 's')
+  const [b, p] = await open(); p.setDefaultTimeout(240000); p.on('pageerror', e => ok('no errors', false, e.message)); await p.waitForFunction(() => window.G?.ready, null, { timeout: 1080000 /* GitHub's computers need 4 to 8 minutes, some more */, polling: 250 }); console.log('loaded after', Math.round(performance.now() / 1000), 's')
   // This machine has no graphics chip, one picture takes many seconds: the first one was drawn while loading, from here on nothing is.
   await p.evaluate(() => { G.env.render = () => {}; for (const r of [G.env.renderer, G.renderer]) if (r) r.render = () => {} })
   // The title comes a moment after "ready": first the game looks for a match it kept.

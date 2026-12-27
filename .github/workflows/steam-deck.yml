@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Attach the file to this release (such as v0.2.0). Empty only builds and checks.
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -11,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +27,7 @@ jobs:
         working-directory: desktop
       # Opens the finished file and starts a match before anybody can download it.
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libgtk-3-0t64 libgbm1 && node scripts/deck.mjs "$PWD/desktop/out/Saltline-SteamDeck.AppImage" "$RUNNER_TEMP/deck"
-      - if: github.event_name == 'release'
+      - if: env.TAG != ''
         run: gh release upload "$TAG" desktop/out/Saltline-SteamDeck.AppImage --clobber
         env:
           GH_TOKEN: ${{ github.token }}
