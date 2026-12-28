@@ -1,4 +1,6 @@
 // The screen while you play. Built once; after that a value touches the page only when it changes, and what moves every frame moves with transform and opacity.
+import { rumble } from './pad.js'
+import { heavy } from './shots.js'
 import { live } from './live.js'
 import { settings } from './settings.js'
 import { profile, keep as keepProfile } from './profile.js'
@@ -125,9 +127,9 @@ export class Hud {
   hear(q, me, m) {
     const e = this.e, mine = q.by === me.id && q.id !== me.id
     switch (q.type) {
-      case 'hit': if (mine) { this.mk = Math.max(this.mk || 0, q.head ? 3 : q.armor ? 2 : 1); this.burst.hit++ } else if (q.id === me.id) { this.pain = Math.min(1, (this.pain || 0) + q.amount / 90); const b = m.byId[q.by]; if (b) { const d = this.dv.find(d => d.who === q.by && d.t > 0) || this.dv.reduce((a, b) => a.t < b.t ? a : b); d.who = q.by; d.x = b.x; d.z = b.z; d.t = 1.5 } } break
+      case 'hit': if (mine) { this.mk = Math.max(this.mk || 0, q.head ? 3 : q.armor ? 2 : 1); this.burst.hit++ } else if (q.id === me.id) { this.pain = Math.min(1, (this.pain || 0) + q.amount / 90); if (live.device === 'pad') rumble(.35, .9, 70); const b = m.byId[q.by]; if (b) { const d = this.dv.find(d => d.who === q.by && d.t > 0) || this.dv.reduce((a, b) => a.t < b.t ? a : b); d.who = q.by; d.x = b.x; d.z = b.z; d.t = 1.5 } } break
       case 'break': if (mine) this.mk = 4; break
-      case 'shot': if (q.id === me.id && AUTO[live.guns?.[me.guns[me.slot]?.id]?.kind]) { const b = this.burst; if (this.t - b.t > .3) b.n = b.hit = 0; b.n++; b.t = this.t } break
+      case 'shot': if (q.id === me.id) { const g = live.guns?.[me.guns[me.slot]?.id], w = heavy(g?.kind) * (q.sup ? .5 : 1); if (g && live.device === 'pad') rumble(.28 + w * .72, .45 + w * .4, 45 + w * 110) } if (q.id === me.id && AUTO[live.guns?.[me.guns[me.slot]?.id]?.kind]) { const b = this.burst; if (this.t - b.t > .3) b.n = b.hit = 0; b.n++; b.t = this.t } break
       case 'down': if (mine) this.mk = 5; if (q.id === me.id) { this.sq.length = 0; this.shoutT = 0 } break
       case 'kill': { if (mine) { this.mk = 5; this.line(e.got, `${pic('check')}Took out ${m.byId[q.id].name}`, 5, 4) } const by = q.by && q.by !== q.id ? this.who(q.by) : `<span class="mute">${HOW[q.how] || (q.gun ? '' : 'The storm')}</span>`; this.line(e.feed, `${by}${live.icons?.[q.gun] ? `<img src="${live.icons[q.gun]}" alt="">` : pic(q.head ? 'head' : 'skull')}${this.who(q.id)}`, 5, 6); break }
       case 'pickup': if (q.id === me.id) { const n = q.kind === 'gun' ? live.guns?.[q.item]?.name || q.item : { plate: 'Armour plates', ammo: 'Ammunition', cash: 'Cash', grenade: 'Grenade', item: { strike: 'Strike', selfrevive: 'Self-revive' }[q.item] }[q.kind] || 'Smoke'; const p = { gun: 'guns', plate: 'plates', ammo: 'crate', cash: 'cash', grenade: 'grenade' }[q.kind] || q.item; this.line(e.got, `${pic(p)}${n}${q.kind === 'cash' ? ' ' + money(q.n) : q.n > 1 ? ' +' + q.n : ''}`, 5, 2.6, q.kind === 'gun' ? `--rare:var(--r${q.rarity})` : '') } break

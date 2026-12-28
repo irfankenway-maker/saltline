@@ -105,9 +105,10 @@ export class Hands {
     U.uKind.value = o.sight.scope ? 3 : o.sight.ring ? 1 : 0; U.uGlow.value.set(...o.glow); U.uDrop.value = st.vel ? 9.81 * 100 / (2 * st.vel * st.vel) : 0; this.f = st.kick.freq; this.z = st.kick.damp
   }
   // One shot: a hard push back and up that the spring brings home before the next one. Left and right take turns in a fixed order, no dice.
+  // The first shot after a rest kicks hardest. None of this moves the camera or the aim.
   fire(gun) { // no gun: whoever fired died before this picture was drawn
     const set = this.set; if (!set || !gun) return; const K = set.st.kick, a = this.aim, side = [.55, -.35, .9, -.7, .2, -1, .75, -.15][this.shots++ % 8], f = this.f, z = this.z, k = this.k
-    const eye = set.o.sight.lens ? Math.abs(set.o.sight.eye + set.o.sight.lens[2]) : Math.abs(set.o.sight.eye) + .05, back = lerp(K.back, Math.min(K.back * .85, eye * .2), a); k.z.v += kickFor(back, f, z); k.p.v += kickFor(K.up * DEG * (1.9 - 1.25 * a), f, z); k.y.v += kickFor(K.side * DEG * side * (1.1 - .75 * a), f, z); k.r.v += kickFor(K.side * DEG * -side * (3.4 - 1.8 * a), f * .8, z); k.b.v += back * 2.6
+    const eye = set.o.sight.lens ? Math.abs(set.o.sight.eye + set.o.sight.lens[2]) : Math.abs(set.o.sight.eye) + .05, hard = 1 + .3 * Math.min(1, this.since / .5), back = lerp(K.back * 1.75, Math.min(K.back * 1.5, eye * .3), a) * hard; k.z.v += kickFor(back, f, z); k.p.v += kickFor(K.up * DEG * (2.7 - 1.75 * a) * hard, f, z); k.y.v += kickFor(K.side * DEG * side * (1.7 - 1.15 * a), f, z); k.r.v += kickFor(K.side * DEG * -side * (5.4 - 2.6 * a), f * .8, z); k.b.v += back * 1.7
     this.boltT = 0; this.trig = 1; this.since = 0; this.lookT = 9; if (gun.mag <= 0 && set.L.lock) this.locked = true; this.spent = gun.mag <= 0
   }
   reload(e) { this.rl = { empty: !!e.empty }; this.mark = 0; this.lookT = 9 }
